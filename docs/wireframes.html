@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макеты приложения: NFC-коробка</title>
+<style>
+  :root { --ink:#2b2a33; --mute:#8a8794; --line:#d9d6e0; --bg:#f4f2f7; --card:#fff; --acc:#e07a3f; --ok:#3f9b6b; --warn:#c9962b; --bad:#c4533f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 -apple-system,system-ui,sans-serif; color:var(--ink); background:var(--bg); padding:24px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:36px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+  .sub { color:var(--mute); margin:0 0 8px; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; }
+  .cell { width:280px; }
+  .cap { font-weight:600; margin:0 0 2px; }
+  .note { color:var(--mute); font-size:12px; margin:0 0 8px; min-height:34px; }
+  .phone { width:280px; height:560px; background:var(--card); border:2px solid var(--ink); border-radius:26px; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .top { padding:12px 14px 6px; font-weight:700; font-size:17px; display:flex; justify-content:space-between; align-items:center; }
+  .top small { font-weight:400; color:var(--mute); font-size:12px; }
+  .body { flex:1; overflow:hidden; padding:6px 14px 10px; display:flex; flex-direction:column; gap:9px; }
+  .tabs { display:flex; border-top:1px solid var(--line); background:#faf9fc; }
+  .tabs div { flex:1; text-align:center; padding:8px 0 10px; font-size:11px; color:var(--mute); }
+  .tabs div b { display:block; width:18px; height:18px; margin:0 auto 2px; border:1.5px solid currentColor; border-radius:5px; }
+  .tabs .on { color:var(--acc); font-weight:700; }
+  .tabs .on b { background:var(--acc); border-color:var(--acc); }
+  .card { border:1px solid var(--line); border-radius:12px; padding:10px; background:#fff; }
+  .flex { display:flex; gap:10px; align-items:center; }
+  .grow { flex:1; min-width:0; }
+  .img { background:repeating-linear-gradient(45deg,#ebe8f1,#ebe8f1 6px,#e2dfea 6px,#e2dfea 12px); border-radius:10px; flex:none; display:grid; place-items:center; color:var(--mute); font-size:10px; }
+  .s48 { width:48px; height:48px; } .s64 { width:64px; height:64px; } .s96 { width:96px; height:96px; } .big { width:100%; height:120px; }
+  .circle { border-radius:50%; }
+  .t { font-weight:600; } .m { color:var(--mute); font-size:12px; }
+  .chip { display:inline-block; font-size:11px; padding:2px 8px; border-radius:20px; border:1px solid currentColor; white-space:nowrap; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); } .acc { color:var(--acc); }
+  .btn { text-align:center; padding:11px; border-radius:12px; background:var(--acc); color:#fff; font-weight:600; }
+  .btn.ghost { background:#fff; color:var(--acc); border:1.5px solid var(--acc); }
+  .btn.plain { background:#efedf3; color:var(--ink); }
+  .field { border:1px solid var(--line); border-radius:10px; padding:9px 10px; color:var(--mute); }
+  .bar { height:6px; background:#ece9f1; border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
+  .sw { width:38px; height:22px; border-radius:12px; background:var(--ok); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; right:3px; top:3px; width:16px; height:16px; background:#fff; border-radius:50%; }
+  .sw.off { background:#cfcbd8; } .sw.off::after { right:auto; left:3px; }
+  .slider { height:6px; background:#ece9f1; border-radius:4px; position:relative; margin:10px 0 4px; }
+  .slider i { position:absolute; left:0; top:0; bottom:0; background:var(--acc); border-radius:4px; }
+  .slider b { position:absolute; top:-6px; width:18px; height:18px; border-radius:50%; background:#fff; border:2px solid var(--acc); margin-left:-9px; }
+  .list > div { padding:10px 2px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
+  .list > div:last-child { border:0; }
+  .center { text-align:center; } .gap { flex:1; }
+  .pulse { width:120px; height:120px; border-radius:50%; margin:10px auto; border:3px dashed var(--acc); display:grid; place-items:center; color:var(--acc); font-weight:600; text-align:center; font-size:12px; }
+  .steps { display:flex; gap:4px; } .steps i { flex:1; height:4px; border-radius:3px; background:#ddd9e4; } .steps i.d { background:var(--acc); }
+  .mini { display:flex; gap:8px; } .mini .card { flex:1; text-align:center; padding:8px 4px; }
+  .legend { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; max-width:760px; }
+</style>
+</head>
+<body>
+
+<h1>Макеты приложения для NFC-коробки</h1>
+<p class="sub">Низкая детализация. Серое — структура, оранжевый — главное действие. Язык интерфейса: русский, армянский и английский.</p>
+<div class="legend">
+  <b>Принципы.</b> Родитель управляет, ребёнок только ставит фигурку. На каждом главном экране видно две вещи: <b>что сейчас на коробке</b> и <b>синхронизировано ли</b>. Привязку делает ридер коробки, не NFC телефона. Крупные зоны нажатия (44 pt и больше), статус никогда не показывается только цветом.
+</div>
+
+<!-- ============ 1. ПЕРВЫЙ ЗАПУСК ============ -->
+<h2>1. Первый запуск и сопряжение коробки</h2>
+<div class="row">
+
+  <div class="cell"><p class="cap">1.1 Вход</p><p class="note">Clerk: e-mail или Google/Apple.</p>
+    <div class="phone"><div class="body" style="justify-content:center">
+      <div class="img s96 circle" style="margin:0 auto">логотип</div>
+      <div class="center t" style="font-size:20px">Добро пожаловать</div>
+      <div class="center m">Истории для малышей, которые оживают на коробке</div>
+      <div class="gap"></div>
+      <div class="field">E-mail</div><div class="field">Пароль</div>
+      <div class="btn">Войти</div><div class="btn ghost">Создать аккаунт</div>
+      <div class="center m">или продолжить через Apple / Google</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">1.2 Включите коробку</p><p class="note">Шаг 1 из 4. Показываем схему: зажать кнопку 3 секунды.</p>
+    <div class="phone"><div class="top">Новая коробка<small>Пропустить</small></div><div class="body">
+      <div class="steps"><i class="d"></i><i></i><i></i><i></i></div>
+      <div class="img big" style="height:170px">иллюстрация: кнопка на коробке, светодиод мигает синим</div>
+      <div class="t">Зажмите кнопку на 3 секунды</div>
+      <div class="m">Когда светодиод замигает синим, коробка готова к настройке.</div>
+      <div class="gap"></div>
+      <div class="btn">Светодиод мигает</div><div class="btn plain">Не мигает?</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">1.3 Поиск коробки</p><p class="note">Шаг 2 из 4. Через Bluetooth или точку доступа коробки (решит этап проверки прошивки).</p>
+    <div class="phone"><div class="top">Новая коробка</div><div class="body">
+      <div class="steps"><i class="d"></i><i class="d"></i><i></i><i></i></div>
+      <div class="pulse">ищем<br>рядом…</div>
+      <div class="card flex"><div class="img s48 circle">коробка</div><div class="grow"><div class="t">Box-A4F2</div><div class="m">сигнал сильный</div></div><span class="acc">›</span></div>
+      <div class="m center">Нужна другая коробка? Обновить</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">1.4 Домашний Wi-Fi</p><p class="note">Шаг 3 из 4. Только сети 2,4 ГГц. Пароль уходит на коробку, не в облако.</p>
+    <div class="phone"><div class="top">Новая коробка</div><div class="body">
+      <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i></i></div>
+      <div class="t">Выберите сеть</div>
+      <div class="list card"><div><span>Home_2.4G</span><span class="ok">●●●</span></div><div><span>Home_5G</span><span class="m">не поддерживается</span></div><div><span>Другая…</span><span>›</span></div></div>
+      <div class="field">Пароль ••••••••</div>
+      <div class="m">Коробка подключается к Wi-Fi только на зарядке.</div>
+      <div class="gap"></div><div class="btn">Подключить</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">1.5 Имя и готово</p><p class="note">Шаг 4 из 4. После этого коробка зарегистрирована в семье.</p>
+    <div class="phone"><div class="top">Новая коробка</div><div class="body">
+      <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div>
+      <div class="img s96 circle" style="margin:6px auto">✓</div>
+      <div class="center t" style="font-size:18px">Коробка подключена</div>
+      <div class="m center">Дайте ей имя</div>
+      <div class="field">Коробка Анаит</div>
+      <div class="gap"></div>
+      <div class="btn">Привязать первую фигурку</div><div class="btn plain">Позже</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">1.6 Ошибки сопряжения</p><p class="note">Три частых случая в одном экране: не нашли, неверный пароль, нет интернета.</p>
+    <div class="phone"><div class="top">Не получилось</div><div class="body">
+      <div class="card"><span class="chip bad">коробка не найдена</span><div class="m" style="margin-top:6px">Проверьте, что светодиод мигает, и поднесите телефон ближе.</div><div class="btn ghost" style="margin-top:8px">Искать снова</div></div>
+      <div class="card"><span class="chip bad">неверный пароль Wi-Fi</span><div class="m" style="margin-top:6px">Введите пароль ещё раз. Регистр важен.</div><div class="btn ghost" style="margin-top:8px">Ввести заново</div></div>
+      <div class="card"><span class="chip warn">сеть без интернета</span><div class="m" style="margin-top:6px">Коробка подключилась, но облако недоступно. Попробуйте другую сеть.</div></div>
+    </div></div></div>
+
+</div>
+
+<!-- ============ 2. ГЛАВНЫЕ ВКЛАДКИ ============ -->
+<h2>2. Четыре вкладки</h2>
+<div class="row">
+
+  <div class="cell"><p class="cap">2.1 Главная</p><p class="note">Состояние коробки и что на ней играет прямо сейчас.</p>
+    <div class="phone"><div class="top">Коробка Анаит<small>▾ сменить</small></div><div class="body">
+      <div class="card"><div class="flex"><span class="chip ok">● онлайн</span><span class="chip ok">синхронизировано</span><div class="gap"></div><span class="m">🔋 82%</span></div></div>
+      <div class="card"><div class="m">Сейчас играет</div><div class="flex" style="margin-top:6px"><div class="img s64">обложка</div><div class="grow"><div class="t">Колыбельная Анаит</div><div class="m">фигурка «Зайка» · трек 2 из 5</div><div class="bar" style="margin-top:6px"><i style="width:40%"></i></div></div></div></div>
+      <div class="t">Недавно</div>
+      <div class="flex"><div class="img s48">ф</div><div class="grow"><div class="t">Сасунци Давид</div><div class="m">вчера, 19:40</div></div></div>
+      <div class="flex"><div class="img s48">ф</div><div class="grow"><div class="t">Лисичка и хлеб</div><div class="m">пн, 20:05</div></div></div>
+      <div class="gap"></div><div class="btn ghost">Привязать новую фигурку</div>
+    </div>
+    <div class="tabs"><div class="on"><b></b>Главная</div><div><b></b>Истории</div><div><b></b>Фигурки</div><div><b></b>Настройки</div></div></div></div>
+
+  <div class="cell"><p class="cap">2.2 Главная: нет интернета</p><p class="note">Коробка не на связи. Показываем последнее известное состояние и причину.</p>
+    <div class="phone"><div class="top">Коробка Анаит<small>▾ сменить</small></div><div class="body">
+      <div class="card"><div class="flex"><span class="chip bad">○ не в сети</span><div class="gap"></div><span class="m">был 2 ч назад</span></div><div class="m" style="margin-top:6px">Коробка включится в сеть, когда будет на зарядке. Всё, что вы изменили, отправится потом.</div></div>
+      <div class="card"><span class="chip warn">ожидает 3 изменения</span><div class="m" style="margin-top:6px">2 новые истории и 1 привязка.</div></div>
+      <div class="t">Последнее на коробке</div>
+      <div class="flex"><div class="img s48">ф</div><div class="grow"><div class="t">Колыбельная Анаит</div></div></div>
+      <div class="gap"></div><div class="btn plain">Как подключить коробку?</div>
+    </div>
+    <div class="tabs"><div class="on"><b></b>Главная</div><div><b></b>Истории</div><div><b></b>Фигурки</div><div><b></b>Настройки</div></div></div></div>
+
+  <div class="cell"><p class="cap">2.3 Истории (библиотека)</p><p class="note">Каталог Анаит и свои записи. Бейдж показывает привязку.</p>
+    <div class="phone"><div class="top">Истории<small>＋ добавить</small></div><div class="body">
+      <div class="field">🔍 Поиск</div>
+      <div class="flex"><span class="chip acc">Все</span><span class="chip m">Колыбельные</span><span class="chip m">Сказки</span><span class="chip m">Мои</span></div>
+      <div class="flex"><div class="img s64">обл.</div><div class="grow"><div class="t">Колыбельная Анаит</div><div class="m">5 треков · 14 мин</div></div><span class="chip ok">Зайка</span></div>
+      <div class="flex"><div class="img s64">обл.</div><div class="grow"><div class="t">Сасунци Давид</div><div class="m">8 треков · 32 мин</div></div><span class="chip ok">Рыцарь</span></div>
+      <div class="flex"><div class="img s64">обл.</div><div class="grow"><div class="t">Лисичка и хлеб</div><div class="m">1 трек · 6 мин</div></div><span class="chip m">не привязана</span></div>
+      <div class="flex"><div class="img s64">обл.</div><div class="grow"><div class="t">Голос бабушки</div><div class="m">моя запись · 3 мин</div></div><span class="chip m">не привязана</span></div>
+    </div>
+    <div class="tabs"><div><b></b>Главная</div><div class="on"><b></b>Истории</div><div><b></b>Фигурки</div><div><b></b>Настройки</div></div></div></div>
+
+  <div class="cell"><p class="cap">2.4 Фигурки</p><p class="note">Фото фигурки — главный образ в строке.</p>
+    <div class="phone"><div class="top">Фигурки<small>＋ добавить</small></div><div class="body">
+      <div class="flex"><div class="img s64 circle">фото</div><div class="grow"><div class="t">Зайка</div><div class="m">→ Колыбельная Анаит</div></div><span class="chip ok">на коробке</span></div>
+      <div class="flex"><div class="img s64 circle">фото</div><div class="grow"><div class="t">Рыцарь</div><div class="m">→ Сасунци Давид</div></div><span class="chip warn">загружается</span></div>
+      <div class="flex"><div class="img s64 circle">фото</div><div class="grow"><div class="t">Лисичка</div><div class="m">история не выбрана</div></div><span class="chip bad">без истории</span></div>
+      <div class="gap"></div>
+      <div class="card m center">Нужны ещё фигурки? Каталог в магазине ›</div>
+    </div>
+    <div class="tabs"><div><b></b>Главная</div><div><b></b>Истории</div><div class="on"><b></b>Фигурки</div><div><b></b>Настройки</div></div></div></div>
+
+  <div class="cell"><p class="cap">2.5 Пустое состояние</p><p class="note">Первая фигурка — самый важный шаг. Пустой экран ведёт прямо к нему.</p>
+    <div class="phone"><div class="top">Фигурки</div><div class="body" style="justify-content:center">
+      <div class="img s96 circle" style="margin:0 auto">иллюстр.</div>
+      <div class="center t" style="font-size:18px">Пока нет фигурок</div>
+      <div class="center m">Поставьте фигурку на коробку, и она появится здесь</div>
+      <div class="btn" style="margin-top:8px">Привязать первую</div>
+    </div>
+    <div class="tabs"><div><b></b>Главная</div><div><b></b>Истории</div><div class="on"><b></b>Фигурки</div><div><b></b>Настройки</div></div></div></div>
+
+  <div class="cell"><p class="cap">2.6 Настройки</p><p class="note">Аккаунт, коробки, семья, язык.</p>
+    <div class="phone"><div class="top">Настройки</div><div class="body">
+      <div class="card flex"><div class="img s48 circle">я</div><div class="grow"><div class="t">Нарек</div><div class="m">семья «Колян» · 2 взрослых</div></div><span>›</span></div>
+      <div class="t">Коробки</div>
+      <div class="card flex"><div class="grow"><div class="t">Коробка Анаит</div><div class="m">прошивка 1.2 · 82%</div></div><span>›</span></div>
+      <div class="btn ghost">＋ Добавить коробку</div>
+      <div class="list card"><div><span>Язык</span><span class="m">Русский ›</span></div><div><span>Уведомления</span><span>›</span></div><div><span>Помощь</span><span>›</span></div><div><span>Выйти</span><span class="bad">›</span></div></div>
+    </div>
+    <div class="tabs"><div><b></b>Главная</div><div><b></b>Истории</div><div><b></b>Фигурки</div><div class="on"><b></b>Настройки</div></div></div></div>
+
+</div>
+
+<!-- ============ 3. ПРИВЯЗКА ============ -->
+<h2>3. Привязка фигурки к истории (ключевой сценарий)</h2>
+<div class="row">
+
+  <div class="cell"><p class="cap">3.1 Выбор истории</p><p class="note">Шаг 1 из 3. Можно начать и с фигурки (тогда сначала шаг 2).</p>
+    <div class="phone"><div class="top">Привязка<small>Отмена</small></div><div class="body">
+      <div class="steps"><i class="d"></i><i></i><i></i></div>
+      <div class="t">Какую историю привязать?</div>
+      <div class="card flex" style="border-color:var(--acc)"><div class="img s48">обл.</div><div class="grow"><div class="t">Лисичка и хлеб</div><div class="m">1 трек · 6 мин</div></div><span class="acc">●</span></div>
+      <div class="card flex"><div class="img s48">обл.</div><div class="grow"><div class="t">Голос бабушки</div><div class="m">3 мин</div></div><span class="m">○</span></div>
+      <div class="gap"></div><div class="btn">Дальше</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">3.2 Поставьте фигурку</p><p class="note">Шаг 2 из 3. Приложение слушает ридер коробки. Нужно, чтобы коробка была онлайн.</p>
+    <div class="phone"><div class="top">Привязка<small>Отмена</small></div><div class="body">
+      <div class="steps"><i class="d"></i><i class="d"></i><i></i></div>
+      <div class="pulse">поставьте<br>фигурку<br>на коробку</div>
+      <div class="center t">Ждём фигурку…</div>
+      <div class="center m">Коробка «Анаит» слушает</div>
+      <div class="gap"></div><div class="btn plain">Ввести код вручную</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">3.3 Новая фигурка найдена</p><p class="note">Шаг 3 из 3. Имя и фото. Фото можно сделать позже.</p>
+    <div class="phone"><div class="top">Привязка</div><div class="body">
+      <div class="steps"><i class="d"></i><i class="d"></i><i class="d"></i></div>
+      <div class="flex"><span class="chip ok">● фигурка найдена</span></div>
+      <div class="img s96 circle" style="margin:4px auto">＋ фото</div>
+      <div class="field">Имя фигурки: Лисичка</div>
+      <div class="card m">Фигурка «Лисичка» → «Лисичка и хлеб»</div>
+      <div class="gap"></div><div class="btn">Привязать</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">3.4 Фигурка уже привязана</p><p class="note">Спрашиваем, чем заменить. Отмена остаётся безопасным вариантом.</p>
+    <div class="phone"><div class="top">Привязка</div><div class="body">
+      <div class="card"><span class="chip warn">уже привязана</span><div class="t" style="margin-top:6px">Зайка уже играет «Колыбельную Анаит»</div><div class="m">Заменить на «Лисичка и хлеб»? Старая история останется в библиотеке.</div></div>
+      <div class="gap"></div>
+      <div class="btn">Заменить</div><div class="btn plain">Оставить как было</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">3.5 Готово</p><p class="note">Запись в очереди синхронизации. Коробка скачает всё, когда будет на зарядке.</p>
+    <div class="phone"><div class="top">Привязка</div><div class="body" style="justify-content:center">
+      <div class="img s96 circle" style="margin:0 auto">✓</div>
+      <div class="center t" style="font-size:18px">Лисичка и «Лисичка и хлеб»</div>
+      <div class="center m">Скоро будет на коробке</div>
+      <div class="card"><div class="flex"><span class="chip warn">синхронизация</span><div class="grow bar"><i style="width:35%"></i></div></div><div class="m" style="margin-top:6px">Осталось 6 МБ</div></div>
+      <div class="btn">Готово</div><div class="btn plain">Привязать ещё</div>
+    </div></div></div>
+
+</div>
+
+<!-- ============ 4. ИСТОРИИ ============ -->
+<h2>4. Истории: просмотр и добавление</h2>
+<div class="row">
+
+  <div class="cell"><p class="cap">4.1 Карточка истории</p><p class="note">Прослушать на телефоне, поменять порядок треков, привязать.</p>
+    <div class="phone"><div class="top"><span>‹ Назад</span><small>⋯</small></div><div class="body">
+      <div class="img big">обложка</div>
+      <div class="t" style="font-size:17px">Колыбельная Анаит</div>
+      <div class="m">5 треков · 14 мин · на русском и армянском</div>
+      <div class="flex"><div class="btn grow">▶ Слушать</div><div class="btn ghost grow">Привязать</div></div>
+      <div class="list card"><div><span>1 · Сон</span><span class="m">3:10</span></div><div><span>2 · Звёзды</span><span class="m">2:40</span></div><div><span>3 · Луна</span><span class="m">2:55</span></div></div>
+      <div class="m center">Привязана к: Зайка</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">4.2 Добавить историю</p><p class="note">Три источника.</p>
+    <div class="phone"><div class="top">Добавить<small>Отмена</small></div><div class="body">
+      <div class="card flex"><div class="img s48">каталог</div><div class="grow"><div class="t">Из каталога</div><div class="m">готовые истории Анаит</div></div><span>›</span></div>
+      <div class="card flex"><div class="img s48">файл</div><div class="grow"><div class="t">Загрузить файл</div><div class="m">MP3, M4A, до 100 МБ</div></div><span>›</span></div>
+      <div class="card flex"><div class="img s48">микр.</div><div class="grow"><div class="t">Записать голос</div><div class="m">бабушка читает сказку</div></div><span>›</span></div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">4.3 Своя история</p><p class="note">Файл сжимается на сервере, чтобы поместиться на SD-карту.</p>
+    <div class="phone"><div class="top">Новая история<small>Отмена</small></div><div class="body">
+      <div class="flex"><div class="img s96">＋ обложка</div><div class="grow"><div class="field">Название</div><div class="field" style="margin-top:6px">Язык</div></div></div>
+      <div class="t">Треки</div>
+      <div class="list card"><div><span>≡ часть1.mp3</span><span class="m">4:02</span></div><div><span>≡ часть2.mp3</span><span class="m">3:38</span></div></div>
+      <div class="btn ghost">＋ Добавить трек</div>
+      <div class="card"><div class="m">Загрузка и сжатие…</div><div class="bar" style="margin-top:6px"><i style="width:60%"></i></div></div>
+      <div class="gap"></div><div class="btn">Сохранить</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">4.4 Запись голоса</p><p class="note">Сильная родительская функция: голос близкого человека на коробке.</p>
+    <div class="phone"><div class="top">Запись<small>Отмена</small></div><div class="body" style="justify-content:center">
+      <div class="img big" style="height:90px">звуковая волна</div>
+      <div class="center t" style="font-size:26px">02:14</div>
+      <div class="center m">Говорите близко к микрофону</div>
+      <div class="flex" style="justify-content:center;gap:18px;margin-top:8px"><div class="img s48 circle">⏸</div><div class="img s64 circle" style="background:var(--bad);color:#fff">■</div><div class="img s48 circle">↺</div></div>
+    </div></div></div>
+
+</div>
+
+<!-- ============ 5. ФИГУРКА И КОРОБКА ============ -->
+<h2>5. Фигурка и настройки коробки</h2>
+<div class="row">
+
+  <div class="cell"><p class="cap">5.1 Карточка фигурки</p><p class="note">История, статус, замена, отвязка.</p>
+    <div class="phone"><div class="top"><span>‹ Назад</span><small>⋯</small></div><div class="body">
+      <div class="img s96 circle" style="margin:0 auto">фото</div>
+      <div class="center t" style="font-size:18px">Зайка</div>
+      <div class="center"><span class="chip ok">на коробке</span></div>
+      <div class="card flex"><div class="img s48">обл.</div><div class="grow"><div class="t">Колыбельная Анаит</div><div class="m">5 треков</div></div><span class="acc">Сменить</span></div>
+      <div class="list card"><div><span>Слушали</span><span class="m">12 раз</span></div><div><span>Последний раз</span><span class="m">вчера, 19:40</span></div><div><span>Код фигурки</span><span class="m">04:A2:…</span></div></div>
+      <div class="gap"></div><div class="btn plain" style="color:var(--bad)">Отвязать фигурку</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">5.2 Настройки коробки</p><p class="note">Громкость сохраняется в самой коробке, а не только в приложении.</p>
+    <div class="phone"><div class="top"><span>‹ Назад</span></div><div class="body">
+      <div class="t" style="font-size:17px">Коробка Анаит</div>
+      <div class="card"><div class="flex"><span class="grow">Макс. громкость</span><span class="m">60%</span></div><div class="slider"><i style="width:60%"></i><b style="left:60%"></b></div></div>
+      <div class="card"><div class="flex"><span class="grow">Таймер сна</span><span class="m">30 мин ›</span></div></div>
+      <div class="card"><div class="flex"><span class="grow">Тихие часы</span><div class="sw"></div></div><div class="m" style="margin-top:4px">21:00–07:00, коробка не играет</div></div>
+      <div class="card"><div class="flex"><span class="grow">Остановка после истории</span><div class="sw off"></div></div></div>
+      <div class="card"><div class="flex"><span class="grow">Свободно на SD</span><span class="m">3,1 из 8 ГБ</span></div><div class="bar" style="margin-top:6px"><i style="width:60%"></i></div></div>
+      <div class="list card"><div><span>Прошивка 1.2</span><span class="ok">актуальная</span></div><div><span>Wi-Fi</span><span>Home_2.4G ›</span></div></div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">5.3 Обновление прошивки</p><p class="note">Только на зарядке и при заряде выше 50%. Нельзя выключать коробку.</p>
+    <div class="phone"><div class="top"><span>‹ Назад</span></div><div class="body">
+      <div class="card"><span class="chip acc">доступна 1.3</span><div class="t" style="margin-top:6px">Что нового</div><div class="m">Быстрее загрузка историй, исправлено засыпание.</div></div>
+      <div class="card"><div class="m">Условия</div><div class="flex" style="margin-top:6px"><span class="ok">✓</span><span>На зарядке</span></div><div class="flex"><span class="ok">✓</span><span>Заряд 82%</span></div><div class="flex"><span class="ok">✓</span><span>Wi-Fi подключён</span></div></div>
+      <div class="gap"></div><div class="btn">Обновить</div><div class="m center">Займёт около 3 минут</div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">5.4 Ошибки коробки</p><p class="note">Понятным языком, с одним действием.</p>
+    <div class="phone"><div class="top">Нужно внимание</div><div class="body">
+      <div class="card"><span class="chip bad">SD-карта заполнена</span><div class="m" style="margin-top:6px">Освободите место: уберите ненужные истории.</div><div class="btn ghost" style="margin-top:8px">Управлять историями</div></div>
+      <div class="card"><span class="chip bad">карта не читается</span><div class="m" style="margin-top:6px">Выключите коробку, достаньте и вставьте карту.</div></div>
+      <div class="card"><span class="chip warn">низкий заряд</span><div class="m" style="margin-top:6px">Поставьте на зарядку, чтобы продолжить обновление.</div></div>
+    </div></div></div>
+
+  <div class="cell"><p class="cap">5.5 Семья и доступ</p><p class="note">Второй родитель, бабушка. Роли: владелец / родитель / гость.</p>
+    <div class="phone"><div class="top"><span>‹ Назад</span><small>＋ пригласить</small></div><div class="body">
+      <div class="t" style="font-size:17px">Семья «Колян»</div>
+      <div class="list card"><div><span>Нарек <span class="m">(вы)</span></span><span class="chip ok">владелец</span></div><div><span>Анна</span><span class="chip">родитель</span></div><div><span>Бабушка</span><span class="chip m">гость</span></div></div>
+      <div class="m">Гость может загружать свои записи, но не менять привязки.</div>
+    </div></div></div>
+
+</div>
+
+<h2>Что дальше</h2>
+<p class="sub">1) Подтвердить способ сопряжения (Bluetooth или точка доступа) на проверке прошивки. 2) Собрать кликабельный прототип экранов раздела 3. 3) Перенести экраны в Expo-приложение Anahit-Audio.</p>
+
+</body>
+</html>

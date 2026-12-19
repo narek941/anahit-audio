@@ -1,0 +1,12 @@
+.env
+__pycache__/
+.DS_Store
+node_modules/
+dist/
+.expo/
+.env.local
+*.mp3
+# Pipeline intermediates
+**/lines/
+**/concat.txt
+**/music_loop.txt
